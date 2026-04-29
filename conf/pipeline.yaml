@@ -1,0 +1,75 @@
+# ── pipeline.yaml ─────────────────────────────────────────────────────
+# Central configuration consumed by all pipeline stages.
+# Override any value via environment variable:
+#   FRAUD_<SECTION>_<KEY>=value  (e.g. FRAUD_SPARK_DRIVER_MEMORY=8g)
+
+spark:
+  app_name: "fraud-detection-pipeline"
+  master: "local[*]"           # Overridden automatically on Databricks
+  driver_memory: "4g"
+  executor_memory: "4g"
+  shuffle_partitions: 200
+  broadcast_threshold_mb: 50   # Identity table ~10 MB → always broadcast
+  advisory_partition_size_mb: 64
+  log_level: "WARN"
+
+paths:
+  # On Databricks, replace with: dbfs:/mnt/fraud/
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  features_dir: "data/features"
+  models_dir: "data/models"
+  reports_dir: "reports"
+  transaction_file: "train_transaction.csv"
+  identity_file: "train_identity.csv"
+
+etl:
+  transaction_partition_col: "tx_date_bucket"   # derived from TransactionDT
+  transaction_num_partitions: 16
+  null_sentinel: -999           # XGBoost tree models handle this natively
+  write_format: "parquet"
+  write_mode: "overwrite"
+
+features:
+  # Columns for frequency encoding (high-cardinality)
+  freq_encode_cols:
+    - "card1"
+    - "card2"
+    - "addr1"
+    - "P_emaildomain"
+    - "R_emaildomain"
+  # Groupby columns for aggregate features
+  agg_groupby_cols:
+    - "card1"
+  # M-column binarisation
+  m_cols: ["M1","M2","M3","M4","M5","M6","M7","M8","M9"]
+  categorical_cols: ["ProductCD","card4","card6"]
+  # Reference epoch for TransactionDT (seconds offset from 2017-11-30)
+  tx_dt_reference: "2017-11-30"
+
+model:
+  label_col: "isFraud"
+  features_col: "features"
+  prediction_col: "prediction"
+  probability_col: "probability"
+  test_size: 0.2
+  random_seed: 42
+  # XGBoost hyperparameters
+  xgb:
+    max_depth: 6
+    n_estimators: 400
+    learning_rate: 0.05
+    subsample: 0.8
+    colsample_bytree: 0.8
+    min_child_weight: 10
+    gamma: 1.0
+    eval_metric: "aucpr"
+    early_stopping_rounds: 30
+    num_workers: 2             # Increase on Databricks cluster
+    use_gpu: false
+
+mlflow:
+  experiment_name: "/fraud-detection/xgboost-spark"
+  tracking_uri: "mlruns"       # Replace with Databricks managed MLflow URI
+  log_models: true
+  log_datasets: false

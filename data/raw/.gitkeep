@@ -1,0 +1,8 @@
+# Place train_transaction.csv and train_identity.csv here.
+#
+# Download from Kaggle:
+#   https://www.kaggle.com/competitions/ieee-fraud-detection/data
+#
+# Or generate synthetic data (no Kaggle account required):
+#   python scripts/generate_sample.py --rows 50000
+#   python scripts/generate_sample.py --rows 590540   # full scale

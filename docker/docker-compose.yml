@@ -1,0 +1,54 @@
+version: "3.9"
+
+services:
+  # ── Full pipeline (ETL + features + train + evaluate) ────────────────────
+  pipeline:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: fraud_pipeline
+    volumes:
+      # Mount data directory so you can drop CSVs in and retrieve outputs
+      - ../data:/app/data
+      - ../mlruns:/app/mlruns
+      - ../reports:/app/reports
+      - ../logs:/app/logs
+    environment:
+      - FRAUD_SPARK_DRIVER_MEMORY=4g
+      - FRAUD_SPARK_EXECUTOR_MEMORY=4g
+    command: >
+      python jobs/run_pipeline.py
+    networks:
+      - fraud_net
+
+  # ── ETL only ─────────────────────────────────────────────────────────────
+  etl:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: fraud_etl
+    volumes:
+      - ../data:/app/data
+      - ../logs:/app/logs
+    command: python jobs/run_pipeline.py --skip-features
+    profiles: ["etl"]
+    networks:
+      - fraud_net
+
+  # ── MLflow UI (view experiments at http://localhost:5000) ─────────────────
+  mlflow:
+    image: python:3.10-slim
+    container_name: fraud_mlflow
+    volumes:
+      - ../mlruns:/mlruns
+    ports:
+      - "5000:5000"
+    command: >
+      sh -c "pip install mlflow --quiet &&
+             mlflow ui --host 0.0.0.0 --port 5000 --backend-store-uri /mlruns"
+    networks:
+      - fraud_net
+
+networks:
+  fraud_net:
+    driver: bridge

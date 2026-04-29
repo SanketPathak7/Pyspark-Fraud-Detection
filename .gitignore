@@ -1,0 +1,53 @@
+# ── Python ───────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.eggs/
+.venv/
+venv/
+env/
+
+# ── Jupyter ───────────────────────────────────────────────────────────
+.ipynb_checkpoints/
+*.ipynb
+
+# ── Data (never commit raw/processed data) ───────────────────────────
+data/raw/*.csv
+data/raw/*.parquet
+data/processed/
+data/models/
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/models/.gitkeep
+
+# ── MLflow ────────────────────────────────────────────────────────────
+mlruns/
+mlartifacts/
+
+# ── Spark ─────────────────────────────────────────────────────────────
+spark-warehouse/
+derby.log
+metastore_db/
+
+# ── Logs / outputs ────────────────────────────────────────────────────
+logs/
+*.log
+outputs/
+reports/figures/*.png
+reports/figures/*.svg
+
+# ── macOS ─────────────────────────────────────────────────────────────
+.DS_Store
+.AppleDouble
+
+# ── IDE ───────────────────────────────────────────────────────────────
+.idea/
+.vscode/
+*.code-workspace
+
+# ── Environment ───────────────────────────────────────────────────────
+.env
+.env.*
